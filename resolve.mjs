@@ -1,0 +1,12 @@
+import { createClient, createAccount } from "genlayer-js";
+import { studionet } from "genlayer-js/chains";
+import { readFileSync } from "fs";
+const key = readFileSync(process.env.HOME + "/workspace/genlayer/agent-wallet.key", "utf8").trim();
+const account = createAccount(key.startsWith("0x") ? key : "0x" + key);
+const client = createClient({ chain: studionet, account });
+const addr = "0xD2f6bA7D779B31a37B900fe0cF524a73CBe62E65";
+const est = await client.estimateTransactionFees();
+const hash = await client.writeContract({address:addr,functionName:"resolve_case",args:[0],fees:{distribution:est.distribution,feeValue:est.feeValue}});
+console.log("resolve tx",hash);
+await client.waitForTransactionReceipt({hash,waitUntil:"finalized",retries:90,interval:5000});
+console.log("case0", await client.readContract({address:addr,functionName:"get_case",args:[0]}));
